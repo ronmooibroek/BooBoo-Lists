@@ -2110,9 +2110,9 @@
     if (e.target.id === "sheet" && Date.now() - sheetOpenedAt > 350) closeSheet();
   });
 
-  // Edit form for a grocery item: name, quantity, store. Edits stay local
-  // until Save, which updates the existing doc in place (photo, done and
-  // archived flags are untouched). Cancel/backdrop leaves the item as-is.
+  // Edit form for a grocery item: name, quantity, store, notes. Edits stay
+  // local until Save, which updates the existing doc in place (photo, done
+  // and archived flags are untouched). Cancel/backdrop leaves the item as-is.
   function openEditItemSheet(it) {
     $("sheetTitle").textContent = "Edit item";
     const acts = $("sheetActions");
@@ -2163,9 +2163,18 @@
     mkStore("No store", "", null);
     paintStore();
 
+    // Notes (free text; saved with the rest on Save, blank clears it)
+    const ntWrap = document.createElement("div"); ntWrap.className = "sheet-section";
+    ntWrap.innerHTML = `<div class="sheet-label">Notes</div><textarea class="task-notes" placeholder="Brand, size, which aisle… (optional)"></textarea>`;
+    const notesInput = ntWrap.querySelector(".task-notes");
+    notesInput.value = it.notes || "";
+    autoGrow(notesInput);
+    notesInput.addEventListener("input", () => autoGrow(notesInput));
+    acts.appendChild(ntWrap);
+
     const doSave = () => {
       const name = nameInput.value.trim();
-      updateDoc(doc(db, "items", it.id), { text: name || it.text, store, qty });
+      updateDoc(doc(db, "items", it.id), { text: name || it.text, store, qty, notes: notesInput.value.trim() });
       closeSheet();
     };
     nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSave(); } });
@@ -2531,6 +2540,12 @@
     body.innerHTML = `<div class="text"><span class="tname"></span><span class="tqty"></span></div>`;
     body.querySelector(".tname").textContent = it.text;
     if (qty > 1) body.querySelector(".tqty").textContent = ` (${qty})`;
+    if (it.notes) {
+      const n = document.createElement("div");
+      n.className = "m-note";
+      n.textContent = "📝 " + it.notes.split("\n")[0].slice(0, 40) + (it.notes.length > 40 ? "…" : "");
+      body.appendChild(n);
+    }
 
     if (!it.done) {
       // Tap: right half = more, left half = less (min 1). Long-press = options.
